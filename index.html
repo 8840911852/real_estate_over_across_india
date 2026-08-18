@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>🏠 House Price Predictor</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: url('/static/backgroundImage.jpg');
+            background-repeat: no-repeat;
+            background-position: center;
+            background-attachment: fixed;
+            background-size: cover;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 620px;
+            color: #3713e9;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 6px;
+        }
+
+        p.sub {
+            color: #2763b7;
+            margin-bottom: 30px;
+            font-size: 0.9rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+
+        .full {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            display: block;
+            font-size: 0.78rem;
+            color: #2763b7;
+            margin-bottom: 5px;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 10px 14px;
+            background: rgba(210, 24, 39, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border 0.2s;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: #6366f1;
+        }
+
+        select option {
+            background: #1e293b;
+            color: #fff;
+        }
+
+        .loc-wrap {
+            position: relative;
+        }
+
+        .suggestions {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            background: #1e293b;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+            overflow: hidden;
+            z-index: 100;
+            display: none;
+            max-height: 220px;
+            overflow-y: auto;
+        }
+
+        .suggestions.show {
+            display: block;
+        }
+
+        .suggestions div {
+            padding: 10px 14px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            color: #cbd5e1;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .suggestions div:hover,
+        .suggestions .active {
+            background: rgba(99, 102, 241, 0.3);
+            color: #fff;
+        }
+
+        button.predict-btn {
+            width: 100%;
+            margin-top: 24px;
+            padding: 14px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border: none;
+            border-radius: 12px;
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        button.predict-btn:hover {
+            opacity: 0.85;
+        }
+
+        button.predict-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .result {
+            margin-top: 24px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(139, 92, 246, 0.2));
+            border: 1px solid rgba(99, 102, 241, 0.4);
+            border-radius: 14px;
+            padding: 20px;
+            text-align: center;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+        }
+
+        .result .label {
+            font-size: 0.85rem;
+            color: #1a6113;
+            margin-bottom: 6px;
+        }
+
+        .result .price {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #0b31ee;
+        }
+
+        .result .matched-location {
+            margin-top: 10px;
+            font-size: 0.9rem;
+            color: #031224;
+        }
+
+        .error {
+            margin-top: 16px;
+            color: #f87171;
+            font-size: 0.85rem;
+            text-align: center;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+        <h1>🏠 House Price Predictor</h1>
+        <p class="sub">Fill in the details below to get an AI-powered price estimate</p>
+
+        <div class="grid">
+            <div class="full">
+                <label>Location</label>
+                <div class="loc-wrap">
+                    <input type="text" id="location" placeholder="Start typing a city or area..." autocomplete="off" />
+                    <div class="suggestions" id="suggestions"></div>
+                </div>
+            </div>
+
+            <div>
+                <label>Carpet Area (sq ft)</label>
+                <input type="number" id="carpet_area" placeholder="e.g. 1000" min="100" />
+            </div>
+            <div>
+                <label>Super Area (sq ft)</label>
+                <input type="number" id="super_area" placeholder="e.g. 1200" min="100" />
+            </div>
+
+            <div>
+                <label>Bathrooms</label>
+                <input type="number" id="bathroom" placeholder="e.g. 2" min="1" max="10" />
+            </div>
+            <div>
+                <label>Balconies</label>
+                <input type="number" id="balcony" placeholder="e.g. 1" min="0" max="5" />
+            </div>
+            <div>
+                <label>Car Parking</label>
+                <input type="number" id="car_parking" placeholder="e.g. 1" min="0" max="5" />
+            </div>
+
+            <div>
+                <label>Status</label>
+                <select id="status">
+                    <option>Ready To Move</option>
+                    <option>Under Construction</option>
+                    <option>New Launch</option>
+                </select>
+            </div>
+            <div>
+                <label>Transaction</label>
+                <select id="transaction">
+                    <option>Resale</option>
+                    <option>New Property</option>
+                </select>
+            </div>
+            <div>
+                <label>Furnishing</label>
+                <select id="furnishing">
+                    <option>Semi-Furnished</option>
+                    <option>Furnished</option>
+                    <option>Unfurnished</option>
+                </select>
+            </div>
+            <div>
+                <label>Facing</label>
+                <select id="facing">
+                    <option>East</option>
+                    <option>West</option>
+                    <option>North</option>
+                    <option>South</option>
+                    <option>North-East</option>
+                    <option>North-West</option>
+                    <option>South-East</option>
+                    <option>South-West</option>
+                </select>
+            </div>
+        </div>
+
+        <button class="predict-btn" id="predictBtn" onclick="predict()">
+            🔮 Predict Price
+        </button>
+
+        <div class="result" id="result">
+            <div class="label">Estimated Property Price</div>
+            <div class="price" id="priceDisplay"></div>
+            <div class="matched-location" id="matchedLocation"></div>
+        </div>
+
+        <div class="error" id="error"></div>
+    </div>
+
+    <script>
+        let debounceTimer;
+        let selectedIndex = -1;
+        let currentSuggestions = [];
+
+        const locationInput = document.getElementById('location');
+        const suggestionsBox = document.getElementById('suggestions');
+
+        locationInput.addEventListener('input', function () {
+            clearTimeout(debounceTimer);
+            selectedIndex = -1;
+
+            const q = this.value.trim();
+            if (q.length < 2) {
+                hideSuggestions();
+                return;
+            }
+
+            debounceTimer = setTimeout(() => fetchSuggestions(q), 250);
+        });
+
+        locationInput.addEventListener('keydown', function (e) {
+            if (!currentSuggestions.length || !suggestionsBox.classList.contains('show')) return;
+
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                selectedIndex = (selectedIndex + 1) % currentSuggestions.length;
+                renderSuggestions();
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                selectedIndex = (selectedIndex - 1 + currentSuggestions.length) % currentSuggestions.length;
+                renderSuggestions();
+            } else if (e.key === 'Enter') {
+                if (selectedIndex >= 0 && currentSuggestions[selectedIndex]) {
+                    e.preventDefault();
+                    selectSuggestion(currentSuggestions[selectedIndex]);
+                }
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.loc-wrap')) hideSuggestions();
+        });
+
+        async function fetchSuggestions(q) {
+            try {
+                const res = await fetch(`/api/location-suggest?q=${encodeURIComponent(q)}`);
+                const data = await res.json();
+                currentSuggestions = data.suggestions || [];
+                selectedIndex = -1;
+                renderSuggestions();
+            } catch (e) {
+                hideSuggestions();
+            }
+        }
+
+        function renderSuggestions() {
+            suggestionsBox.innerHTML = '';
+
+            if (!currentSuggestions.length) {
+                hideSuggestions();
+                return;
+            }
+
+            currentSuggestions.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.textContent = item;
+
+                if (index === selectedIndex) {
+                    div.classList.add('active');
+                }
+
+                div.onclick = () => selectSuggestion(item);
+                suggestionsBox.appendChild(div);
+            });
+
+            suggestionsBox.classList.add('show');
+        }
+
+        function selectSuggestion(value) {
+            locationInput.value = value;
+            hideSuggestions();
+        }
+
+        function hideSuggestions() {
+            suggestionsBox.classList.remove('show');
+            currentSuggestions = [];
+            selectedIndex = -1;
+        }
+
+        async function predict() {
+            const btn = document.getElementById('predictBtn');
+            const resultDiv = document.getElementById('result');
+            const errorDiv = document.getElementById('error');
+            const matchedLocationDiv = document.getElementById('matchedLocation');
+
+            resultDiv.classList.remove('show');
+            errorDiv.classList.remove('show');
+            matchedLocationDiv.textContent = '';
+
+            btn.disabled = true;
+            btn.textContent = '⏳ Predicting...';
+
+            const payload = {
+                location: document.getElementById('location').value.trim(),
+                carpet_area: parseFloat(document.getElementById('carpet_area').value),
+                super_area: parseFloat(document.getElementById('super_area').value),
+                bathroom: parseInt(document.getElementById('bathroom').value),
+                balcony: parseInt(document.getElementById('balcony').value),
+                car_parking: parseInt(document.getElementById('car_parking').value),
+                status: document.getElementById('status').value,
+                transaction: document.getElementById('transaction').value,
+                furnishing: document.getElementById('furnishing').value,
+                facing: document.getElementById('facing').value
+            };
+
+            if (!payload.location) {
+                showError('Please enter a location.');
+                resetButton();
+                return;
+            }
+
+            if (
+                isNaN(payload.carpet_area) ||
+                isNaN(payload.super_area) ||
+                isNaN(payload.bathroom) ||
+                isNaN(payload.balcony) ||
+                isNaN(payload.car_parking)
+            ) {
+                showError('Please fill all numeric fields correctly.');
+                resetButton();
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    document.getElementById('priceDisplay').textContent = '₹ ' + formatPrice(data.price);
+
+                    if (data.matched_location) {
+                        matchedLocationDiv.textContent = `Matched Location: ${data.matched_location}`;
+                        locationInput.value = data.matched_location;
+                    }
+
+                    resultDiv.classList.add('show');
+                } else {
+                    showError(data.error || 'Prediction failed. Please try again.');
+                }
+            } catch (e) {
+                showError('Server error. Please try again.');
+            }
+
+            resetButton();
+        }
+
+        function resetButton() {
+            const btn = document.getElementById('predictBtn');
+            btn.disabled = false;
+            btn.textContent = '🔮 Predict Price';
+        }
+
+        function formatPrice(n) {
+            if (n >= 1e7) return (n / 1e7).toFixed(2) + ' Cr';
+            if (n >= 1e5) return (n / 1e5).toFixed(2) + ' Lakh';
+            return Number(n).toLocaleString('en-IN');
+        }
+
+        function showError(msg) {
+            const e = document.getElementById('error');
+            e.textContent = msg;
+            e.classList.add('show');
+        }
+    </script>
+</body>
+
+</html>

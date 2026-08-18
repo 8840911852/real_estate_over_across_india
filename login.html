@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Login with OTP</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background-image: url('/static/logIin.jpeg');
+        background-repeat: no-repeat;
+        background-position: center;
+        background-attachment: fixed;
+        background-size: cover;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        color: rgb(60, 25, 203);
+        padding-top: 80px;
+        padding-bottom: 20px;
+    }
+
+    .container {
+        background: rgba(255,255,255,0.05);
+        padding: 30px;
+        border-radius: 12px;
+        width: 320px;
+        text-align: center;
+    }
+
+    h2 {
+        margin-bottom: 15px;
+    }
+
+    input {
+        width: 100%;
+        padding: 10px;
+        margin: 8px 0;
+        border-radius: 6px;
+        border: none;
+        outline: none;
+    }
+
+    button {
+        width: 100%;
+        padding: 10px;
+        margin-top: 8px;
+        background: #6366f1;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+
+    button:hover {
+        background: #4f46e5;
+    }
+
+    .msg {
+        margin-top: 10px;
+        font-size: 14px;
+        color: #90ee90;
+    }
+</style>
+
+</head>
+
+<body>
+
+<marquee behavior="scroll" direction="left" align="center" style="background-color: #6366f1; color: white; padding: 10px; font-size: 18px; font-weight: bold; text-align: center; position: fixed; top: 0; left: 0; right: 0; z-index: 1000; width: 100%;">
+    🎉 Welcome in SmartEstimate - Best Properties at Best Prices 🏠
+</marquee>
+
+<div class="container">
+    <h2>🔐 Login (OTP)</h2>
+
+<input type="email" id="email" placeholder="Enter Email">
+
+<button onclick="sendOTP()">Send OTP</button>
+
+<input type="text" id="otp" placeholder="Enter OTP">
+
+<button onclick="verifyOTP()">Verify OTP</button>
+
+<div class="msg" id="msg"></div>
+</div>
+
+<script>
+    function showMsg(text) {
+        document.getElementById("msg").innerText = text;
+    }
+
+    async function sendOTP() {
+        const email = document.getElementById("email").value;
+
+        if (!email) {
+            showMsg("⚠ Enter email first");
+            return;
+        }
+
+        try {
+            const res = await fetch(`http://127.0.0.1:8000/send-otp?email=${email}`, {
+                method: "POST"
+            });
+
+            const data = await res.json();
+            showMsg(data.msg || data.error);
+
+        } catch (e) {
+            showMsg("Server error ❌");
+        }
+    }
+
+async function verifyOTP() {
+    const email = document.getElementById("email").value;
+    const otp = document.getElementById("otp").value;
+
+    if (!otp) {
+        showMsg("⚠ Enter OTP");
+        return;
+    }
+
+    try {
+        const res = await fetch(`http://127.0.0.1:8000/verify-otp?email=${email}&otp=${otp}`, {
+            method: "POST"
+        });
+
+        const data = await res.json();
+
+        if (data.success === true) {
+            showMsg("✅ Login Successful");
+
+            // 🔥 FORCE REDIRECT (NO DELAY ISSUE)
+            window.location.href = "/home";
+
+        } else {
+            showMsg("❌ Invalid OTP");
+        }
+
+    } catch (e) {
+        showMsg("Server error ❌");
+    }
+}
+</script>
+
+</body>
+</html>
+
